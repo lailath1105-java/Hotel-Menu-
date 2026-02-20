@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bite Food | Smart Billing</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{background:#111;color:#fff;font-family:Arial}
+.navbar{background:#000}
+.navbar-brand{color:#d4af37 !important;font-weight:bold}
+.category{margin-top:30px}
+.card{background:#1c1c1c;border-radius:12px}
+.card img{height:160px;object-fit:cover;border-radius:8px}
+.bill-box{background:#1c1c1c;padding:20px;border-radius:15px}
+footer{background:#000;color:#888;text-align:center;padding:10px;margin-top:40px}
+</style>
+</head>
+
+<body>
+
+<nav class="navbar navbar-dark">
+  <div class="container">
+    <a class="navbar-brand">🍽 Bite Food POS</a>
+  </div>
+</nav>
+
+<div class="container">
+  <div id="menu"></div>
+
+  <h3 class="text-warning mt-5">🧾 Bill</h3>
+  <div class="bill-box">
+    <table class="table table-dark table-bordered text-center">
+      <thead>
+        <tr>
+          <th>Item</th><th>Price</th><th>Qty</th><th>Total</th><th>Remove</th>
+        </tr>
+      </thead>
+      <tbody id="billBody"></tbody>
+    </table>
+
+    <h5>Subtotal: ₹ <span id="subtotal">0</span></h5>
+    <h5>GST (5%): ₹ <span id="gst">0</span></h5>
+    <h4 class="text-warning">Grand Total: ₹ <span id="grandTotal">0</span></h4>
+
+    <button class="btn btn-success mt-3" onclick="generatePDF()">Generate PDF Bill</button>
+  </div>
+</div>
+
+<footer>© 2026 Bite Food | Smart Billing</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+/* ================= IMAGE MAP ================= */
+const imageMap = {
+  "Veg Fried Rice":"https://iwantimages.s3.amazonaws.com/wp-content/uploads/2020/06/19001245/veg-fried-rice-recipe.jpg",
+  "Chicken Fried Rice":"https://withthewoodruffs.com/wp-content/uploads/2022/03/easy-bbq-chicken-fried-rice-735x919.jpg",
+  "Fish Fried Rice":"https://i.ytimg.com/vi/OYT2X_Wqf08/maxresdefault.jpg",
+  "Prawn Fried Rice":"https://www.thecookingcollective.com.au/wp-content/uploads/2022/06/prawn-fried-rice-12.jpg",
+  "Egg Fried Rice":"https://cjeatsrecipes.com/wp-content/uploads/2023/11/Egg-Fried-Rice-in-a-bowl.jpg",
+
+  "Chicken Briyani":"https://authenticroyal.com/wp-content/uploads/2024/05/How-to-Make-Chicken-Biryani-Video.jpg",
+  "Mutton Briyani":"https://bonmasala.com/wp-content/uploads/2022/10/mutton-biriyani-recipe.jpeg",
+  "Fish Briyani":"https://www.bigbasket.com/media/uploads/recipe/w-l/1025_1.jpg",
+  "Prawn Briyani":"https://vismaifood.com/storage/app/uploads/public/0ae/185/cba/thumb__1200_0_0_0_auto.jpg",
+  "Egg Briyani":"https://blissfulbitesbytay.com/wp-content/uploads/2020/09/Egg-biryani-500x375.jpg",
+  "Plain Briyani":"https://i.ytimg.com/vi/jo8A-Dmx4EQ/maxresdefault.jpg",
+  "Veg Briyani":"https://www.yummytummyaarthi.com/wp-content/uploads/2014/08/1-47.jpg",
+
+  "Egg Parotta":"https://manamaduraionline.com/wp-content/uploads/2022/12/egg-kothu-parotta-3.jpg",
+  "Normal Parotta":"https://www.lekhafoods.com/media/202091/chilly-parotta.jpg",
+  "Oil Parotta":" https://res.cloudinary.com/jerrick/image/upload/d_642250b563292b35f27461a7.png,f_jpg,fl_progressive,q_auto,w_1024/63ce7b9c062fcf001dcef529.jpg",
+  "Ceylon Parotta":"https://www.yummytummyaarthi.com/wp-content/uploads/2018/08/1-20.jpg",
+  "Veechu Parotta":"https://venudindigulbiriyani.sg/wp-content/uploads/2023/06/Web-Image-43-Manpannai-Dum-Parotta-Chicken-430x430.jpg",
+
+  "Normal Dosa":"https://delishglobe.com/wp-content/uploads/2024/09/Masala-dosa-1.png",
+  "Egg Dosa":"https://www.kannammacooks.com/wp-content/uploads/egg-kari-dosai-recipe-1-2.jpg",
+  "Curry Dosa":"https://i.ytimg.com/vi/ZVp8Xs5moDQ/maxresdefault.jpg",
+  "Ordinary Dosa":"https://media.vyaparify.com/vcards/products/177902/product_1743505073_67ebc6b142392.png",
+
+  "Veg Noodles":"https://www.cookwithkushi.com/wp-content/uploads/2021/09/best_veg_noodles_recipe.jpg",
+  "Chicken Noodles":"https://www.kitchensanctuary.com/wp-content/uploads/2019/02/Chicken-Lo-Mein-Square-FS-1.jpg",
+  "Prawn Noodles":"https://cooksimply.co.uk/wp-content/uploads/2021/09/prawn-noodle-stir-fry-cook-simply.jpg",
+  "Fish Noodles":"https://production-media.gousto.co.uk/cms/mood-image/2490_Zingy-Fish-With-Lime-_-Chilli-Noodles--3447-1624026348486.jpg",
+  "Paneer Noodles":"https://www.jcookingodyssey.com/wp-content/uploads/2025/11/chilli-paneer-noodles.jpg",
+
+  "Veg Pasta":"https://images.pexels.com/photos/1279330/pexels-photo-1279330.jpeg",
+  "Chicken Pasta":"https://www.wenthere8this.com/wp-content/uploads/2023/05/spicy-chicken-pasta-7.jpg",
+  "Paneer Pasta":"https://files.mob-cdn.co.uk/recipes/2024/06/Chilli-Paneer-Pasta-Recipe.jpg",
+  "Prawn Pasta":"https://nomadette.com/wp-content/uploads/2024/01/Spicy-Buttered-Prawns-Pasta-scaled.jpg",
+
+  "Orange Juice":"https://www.vegrecipesofindia.com/wp-content/uploads/2021/05/orange-juice-1.jpg",
+  "Apple Juice":"https://www.indianhealthyrecipes.com/wp-content/uploads/2022/02/apple-juice-recipe.jpg",
+  "Pineapple Juice":"https://b3fcdc12.delivery.rocketcdn.me/wp-content/uploads/2025/07/mango-pineapple-juice.jpg",
+  "Watermelon Juice":"https://cdn.loveandlemons.com/wp-content/uploads/2021/06/watermelon-juice-500x500.jpg",
+  "Lemon Juice":"https://www.yummytummyaarthi.com/wp-content/uploads/2014/04/IMG_6884.jpg",
+  "Grape Juice":"https://t3.ftcdn.net/jpg/03/31/57/10/360_F_331571006_Sv6xzovHgADbtCjwMooiY7VgiX6zxjMF.jpg",
+  "Strawberry Juice":"https://i.ytimg.com/vi/6X-z0JaaSgM/maxresdefault.jpg",
+  "Kiwi Juice":"https://lirp.cdn-website.com/ee13b6f7/dms3rep/multi/opt/Fresh+Kiwi+Juice+-+recipe+page+image-1920w.jpg",
+  "Fruit Mixer":"https://s3-ap-south-1.amazonaws.com/betterbutterbucket-silver/vahitha-hasan2018052416232259.jpeg",
+  "Signature Juice":"https://m.media-amazon.com/images/I/71eqPFRdt2L._AC_UF894,1000_QL80_.jpg"
+};
+
+/* ================= MENU DATA ================= */
+const menuData = {
+  "Fried Rice":{"Veg Fried Rice":120,"Chicken Fried Rice":150,"Fish Fried Rice":170,"Prawn Fried Rice":190,"Egg Fried Rice":130},
+  "Briyani":{"Chicken Briyani":180,"Mutton Briyani":220,"Fish Briyani":200,"Prawn Briyani":230,"Plain Briyani":120,"Egg Briyani":150,"Veg Briyani":140},
+  "Parotta":{"Egg Parotta":60,"Normal Parotta":40,"Oil Parotta":50,"Ceylon Parotta":55,"Veechu Parotta":70},
+  "Dosa":{"Normal Dosa":40,"Ordinary Dosa":50,"Curry Dosa":70,"Egg Dosa":80},
+  "Noodles":{"Veg Noodles":120,"Chicken Noodles":150,"Prawn Noodles":180,"Fish Noodles":160,"Paneer Noodles":140},
+  "Pasta":{"Veg Pasta":160,"Chicken Pasta":190,"Paneer Pasta":180,"Prawn Pasta":220},
+  "Juices":{"Orange Juice":70,"Apple Juice":90,"Pineapple Juice":80,"Watermelon Juice":60,"Lemon Juice":50,"Grape Juice":85,"Strawberry Juice":100,"Kiwi Juice":110,"Fruit Mixer":120,"Signature Juice":150}
+};
+
+let cart=[];
+const menuDiv=document.getElementById("menu");
+
+/* ================= RENDER MENU ================= */
+for(let category in menuData){
+  menuDiv.innerHTML+=`<h3 class="text-warning category">${category}</h3><div class="row"></div>`;
+  let row=menuDiv.lastElementChild;
+
+  for(let item in menuData[category]){
+    row.innerHTML+=`
+    <div class="col-md-3 mb-4">
+      <div class="card p-2 text-center">
+        <img src="${imageMap[item] || 'https://via.placeholder.com/300'}">
+        <h6 class="mt-2">${item}</h6>
+        <p class="text-warning fw-bold">₹ ${menuData[category][item]}</p>
+        <button class="btn btn-warning w-100" onclick="addToCart('${item}',${menuData[category][item]})">Add</button>
+      </div>
+    </div>`;
+  }
+}
+
+/* ================= BILLING ================= */
+function addToCart(name,price){
+  let f=cart.find(i=>i.name===name);
+  f?f.qty++:cart.push({name,price,qty:1});
+  updateBill();
+}
+
+function updateBill(){
+  let body=document.getElementById("billBody");
+  body.innerHTML="";
+  let subtotal=0;
+  cart.forEach((i,idx)=>{
+    let t=i.price*i.qty; subtotal+=t;
+    body.innerHTML+=`<tr><td>${i.name}</td><td>₹${i.price}</td><td>${i.qty}</td><td>₹${t}</td><td><button class="btn btn-danger btn-sm" onclick="cart.splice(${idx},1);updateBill()">X</button></td></tr>`;
+  });
+  let gst=subtotal*0.05;
+  subtotalEl.innerText=subtotal.toFixed(2);
+  gstEl.innerText=gst.toFixed(2);
+  grandTotal.innerText=(subtotal+gst).toFixed(2);
+}
+
+/* ================= PDF ================= */
+function generatePDF(){
+  if(!cart.length) return alert("Cart Empty");
+  const { jsPDF }=window.jspdf;
+  const doc=new jsPDF();
+  doc.text("BITE FOOD - BILL",20,20);
+  let y=40;
+  cart.forEach(i=>{doc.text(`${i.name} x${i.qty} ₹${i.price*i.qty}`,20,y);y+=10});
+  doc.text(`Grand Total: ₹${grandTotal.innerText}`,20,y+10);
+  doc.save("BiteFood_Bill.pdf");
+}
+</script>
+</body>
+</html>
